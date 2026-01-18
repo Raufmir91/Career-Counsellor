@@ -1,0 +1,60 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Allow admin users full access to all collections
+    function isAdmin() {
+      return request.auth != null && (
+        request.auth.token.email == 'admin@careercompass.ai' ||
+        request.auth.token.email == 'administrator@careercompass.ai' ||
+        request.auth.token.email.matches('.*@careercompass\\.ai$')
+      );
+    }
+
+    // Users collection - admin can read/write all user data
+    match /users/{userId} {
+      allow read, write: if isAdmin();
+      allow create: if request.auth != null;
+      allow read, update: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Recommendations collection - admin can read/write all recommendations
+    match /recommendations/{recommendationId} {
+      allow read, write: if isAdmin();
+      allow create, read, update: if request.auth != null;
+    }
+
+    // Chat history collection - admin can read all chat history
+    match /chatHistory/{chatId} {
+      allow read: if isAdmin();
+      allow create, read, update: if request.auth != null && request.auth.uid == resource.data.userId;
+    }
+
+    // Onboarding data collection - admin can read all onboarding data
+    match /onboardingData/{userId} {
+      allow read: if isAdmin();
+      allow create, read, update: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Analytics data collection - admin can read/write analytics
+    match /analytics/{analyticsId} {
+      allow read, write: if isAdmin();
+      allow read: if request.auth != null;
+    }
+
+    // System metrics collection - admin can read/write system metrics
+    match /systemMetrics/{metricId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Content management collection - admin can read/write all content
+    match /content/{contentId} {
+      allow read, write: if isAdmin();
+      allow read: if request.auth != null;
+    }
+
+    // Default rule: deny all other access
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
